@@ -28,6 +28,9 @@ NUMBER_REQUIRED = "Informe o número da norma (ex.: '8.245', 'Lei 8.245/91') ou 
 PATH_NOT_INDEXED = "Caminho não encontrado no índice: {path}"
 NORM_NOT_FOUND = "Nenhuma norma encontrada para {reference!r}. Use `buscar_norma` para pesquisar."
 AMBIGUOUS_REFERENCE = "Referência ambígua {reference!r}: informe o ano (ex.: '{example}'). Opções: {options}"
+AMBIGUOUS_AGENCY = (
+    "Referência ambígua {reference!r}: informe o órgão (ex.: {agencies}) ou o caminho completo. Opções: {options}"
+)
 NO_MATCHING_NORMS = "Nenhuma norma encontrada com esses filtros."
 INVALID_SPHERE = "Esfera inválida: {sphere!r}. Use uma de: {options}."
 INDEX_MISSING = "Índice não encontrado em {path}. Rode `leis-mcp index` primeiro."

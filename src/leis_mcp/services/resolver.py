@@ -33,14 +33,14 @@ class NormResolver:
     ) -> NormQuery:
         """Index query from a reference plus explicit filters, which take precedence."""
         base = reference or Reference()
-        query = NormQuery(number=base.number, years=base.years, kind=base.kind, sphere=base.sphere)
+        query = NormQuery(number=base.number, years=base.years, kind=base.kind, sphere=base.sphere, agency=base.agency)
         overrides = {
             "years": (int(year),) if year else None,
             "kind": self._references.kind_directory(kind),
             "state": state.upper() if state else None,
             "sphere": sphere or ("estaduais" if state else None),
             "city": city,
-            "agency": agency,
+            "agency": self._references.agency_slug(agency),
         }
         return replace(query, **{field: value for field, value in overrides.items() if value})
 
@@ -53,13 +53,14 @@ class NormResolver:
         kind: str | None = None,
         sphere: str | None = None,
         state: str | None = None,
+        agency: str | None = None,
         limit: int = 10,
     ) -> tuple[list[Norm], Reference | None]:
         raw = text or (str(number) if number is not None else None)
         reference = self._parse(raw) if raw else None
         if reference and reference.path:
             return [self._by_path(reference.path)], reference
-        query = self.query_for(reference, year=year, kind=kind, sphere=sphere, state=state)
+        query = self.query_for(reference, year=year, kind=kind, sphere=sphere, state=state, agency=agency)
         if not query.number:
             raise QueryError(messages.NUMBER_REQUIRED)
         norms = self._index.find(query, limit)
@@ -75,13 +76,7 @@ class NormResolver:
         if not norms:
             raise QueryError(messages.NORM_NOT_FOUND.format(reference=text))
         if self._is_ambiguous(norms, reference):
-            raise QueryError(
-                messages.AMBIGUOUS_REFERENCE.format(
-                    reference=text,
-                    example="/".join(str(part) for part in (norms[0].number, norms[0].year) if part),
-                    options="; ".join(norm.path for norm in norms[:6]),
-                )
-            )
+            raise self._ambiguity_error(text, norms, reference)
         return norms[0], reference
 
     def _by_path(self, path: str) -> Norm:
@@ -92,8 +87,21 @@ class NormResolver:
 
     @staticmethod
     def _is_ambiguous(norms: list[Norm], reference: Reference) -> bool:
-        """Several norms of the same sphere/kind/state and no year to tell them apart."""
-        if len(norms) < 2 or reference.path or reference.years:
+        """True when top matches tie in rank and cannot be told apart without year or agency."""
+        if len(norms) < 2 or reference.path:
             return False
         first, second = norms[:2]
-        return (first.sphere, first.kind, first.state) == (second.sphere, second.kind, second.state)
+        if (first.sphere, first.kind, first.state) != (second.sphere, second.kind, second.state):
+            return False
+        if not reference.years:
+            return True
+        return first.agency != second.agency
+
+    @staticmethod
+    def _ambiguity_error(text: str, norms: list[Norm], reference: Reference) -> QueryError:
+        options = "; ".join(norm.path for norm in norms[:6])
+        if norms[0].agency != norms[1].agency and (reference.years or norms[0].year == norms[1].year):
+            agencies = ", ".join(dict.fromkeys(norm.agency for norm in norms[:6] if norm.agency))
+            return QueryError(messages.AMBIGUOUS_AGENCY.format(reference=text, agencies=agencies, options=options))
+        example = "/".join(str(part) for part in (norms[0].number, norms[0].year) if part)
+        return QueryError(messages.AMBIGUOUS_REFERENCE.format(reference=text, example=example, options=options))
