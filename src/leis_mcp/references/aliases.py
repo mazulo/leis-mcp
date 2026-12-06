@@ -23,7 +23,33 @@ KIND_ALIASES: dict[str, str] = {
     "emc": "emendas-constitucionais",
     "ec": "emendas-constitucionais",
     "resolucao": "resolucoes",
+    "res": "resolucoes",
+    "provimento": "provimentos",
+    "prv": "provimentos",
     "portaria": "portarias",
+}
+
+# Canonical agency slugs used by regulators and courts in the source repository.
+_AGENCY_SLUGS: tuple[str, ...] = (
+    "agu", "ana", "anac", "anatel", "ancine", "aneel", "anm", "anp", "ans", "antaq", "antt", "anvisa",
+    "bcb", "bndes", "cade", "capes", "carf", "cfc", "cgu", "cne", "cnmp", "cns", "coaf", "conama",
+    "confaz", "contran", "cvm", "dpu", "ibama", "icmbio", "inep", "inmetro", "inss", "iphan", "mapa",
+    "mcti", "mda", "mdh", "mdic", "mds", "mec", "mj", "mma", "mme", "mpi", "mpu", "mre", "ms", "mte",
+    "pgfn", "previc", "rfb", "senatran", "sfb", "sprev", "stm", "stn", "susep", "tcu", "stf", "stj",
+    "tnu", "trf4", "tse", "tst",
+)  # fmt: skip
+
+# User wording for an agency or court -> directory slug in the source repository.
+AGENCY_ALIASES: dict[str, str] = {
+    **{slug: slug for slug in _AGENCY_SLUGS},
+    "cge": "tse",
+    "cge/tse": "tse",
+    "tse/cge": "tse",
+    "bacen": "bcb",
+    "banco central": "bcb",
+    "receita federal": "rfb",
+    "poder judiciario": "poder-judiciario",
+    "poder legislativo": "poder-legislativo",
 }
 
 # (path, block) -> aliases
@@ -69,5 +95,8 @@ FEDERAL_LAW_ALIASES: dict[tuple[str, str, int], tuple[str, ...]] = {
     ("leis-ordinarias", "10826", 2003): ("estatuto do desarmamento",),
     ("leis-ordinarias", "13146", 2015): ("estatuto da pessoa com deficiencia", "lbi"),
     ("leis-ordinarias", "4737", 1965): ("codigo eleitoral",),
+    ("leis-ordinarias", "9504", 1997): ("lei das eleicoes",),
+    ("leis-ordinarias", "9096", 1995): ("lei dos partidos politicos", "lei dos partidos"),
+    ("leis-complementares", "64", 1990): ("lei das inelegibilidades", "lei de inelegibilidade"),
     ("leis-ordinarias", "13869", 2019): ("lei de abuso de autoridade",),
 }
