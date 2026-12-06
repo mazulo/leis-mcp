@@ -1,6 +1,6 @@
 [project]
 name = "leis-mcp"
-version = "0.3.0"
+version = "0.3.1"
 description = "Servidor MCP para buscar e citar a legislação brasileira do repositório ctresb/leis"
 readme = "README.md"
 license = "MIT"
@@ -18,9 +18,10 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
-    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Scientific/Artificial Intelligence",
     "Topic :: Text Processing :: Indexing",
 ]
+
 dependencies = [
     "httpx>=0.28.1",
     "mcp[cli]>=2.3.0",
