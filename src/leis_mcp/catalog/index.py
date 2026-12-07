@@ -7,6 +7,7 @@ import threading
 import time
 from collections.abc import Iterator
 from contextlib import closing
+from dataclasses import replace
 from functools import cached_property
 from itertools import batched, chain
 from typing import Any
@@ -37,6 +38,7 @@ class IndexBuilder:
         CREATE UNIQUE INDEX ix_path ON norms(path);
         CREATE INDEX ix_number ON norms(number, year);
         CREATE INDEX ix_browse ON norms(sphere, kind, year);
+        CREATE INDEX ix_agency ON norms(agency, kind, year);
         CREATE INDEX ix_blob ON norms(blob);
     """
     _INSERT = f"INSERT INTO norms ({', '.join(COLUMNS)}) VALUES ({', '.join('?' * len(COLUMNS))})"
@@ -117,6 +119,18 @@ class NormIndex:
     def find(self, query: NormQuery, limit: int = 20) -> list[Norm]:
         """Matching norms, most relevant first: federal before other spheres, laws before decrees."""
         conditions, args = self._conditions(query)
+        order = f"{self._rank('sphere', self._SPHERE_RANK)}, {self._rank('kind', self._KIND_RANK)}, year DESC, path"
+        sql = f"{self._SELECT}{self._where(conditions)} ORDER BY {order} LIMIT ?"
+        return [self._norm(row) for row in self._query(sql, [*args, limit])]
+
+    def find_by_agency_token(self, query: NormQuery, limit: int = 20) -> list[Norm]:
+        """Fallback when an agency's norms live under a parent directory (e.g. `poder-judiciario/.../portaria-tse-...`)."""
+        if not query.agency:
+            return []
+        conditions, args = self._conditions(replace(query, agency=None))
+        token = query.agency
+        conditions.append("agency IS NOT NULL AND (path LIKE ? OR path LIKE ?)")
+        args.extend([f"%-{token}-%", f"%/{token}/%"])
         order = f"{self._rank('sphere', self._SPHERE_RANK)}, {self._rank('kind', self._KIND_RANK)}, year DESC, path"
         sql = f"{self._SELECT}{self._where(conditions)} ORDER BY {order} LIMIT ?"
         return [self._norm(row) for row in self._query(sql, [*args, limit])]

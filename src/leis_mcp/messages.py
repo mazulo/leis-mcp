@@ -29,7 +29,8 @@ PATH_NOT_INDEXED = "Caminho não encontrado no índice: {path}"
 NORM_NOT_FOUND = "Nenhuma norma encontrada para {reference!r}. Use `buscar_norma` para pesquisar."
 AMBIGUOUS_REFERENCE = "Referência ambígua {reference!r}: informe o ano (ex.: '{example}'). Opções: {options}"
 AMBIGUOUS_AGENCY = (
-    "Referência ambígua {reference!r}: informe o órgão (ex.: {agencies}) ou o caminho completo. Opções: {options}"
+    "Referência ambígua {reference!r}: há normas de vários órgãos ({agencies}). "
+    "Use `buscar_norma` com `orgao` ou informe o caminho completo. Opções: {options}"
 )
 NO_MATCHING_NORMS = "Nenhuma norma encontrada com esses filtros."
 INVALID_SPHERE = "Esfera inválida: {sphere!r}. Use uma de: {options}."

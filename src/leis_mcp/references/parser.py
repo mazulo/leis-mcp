@@ -7,29 +7,31 @@ from itertools import chain, repeat
 
 from ..models import Reference
 from ..text import TextNormalizer
-from .aliases import AGENCY_ALIASES, CONSTITUTION_ALIASES, FEDERAL_LAW_ALIASES, KIND_ALIASES
+from .aliases import AGENCY_ALIASES, AGENCY_KINDS, CONSTITUTION_ALIASES, FEDERAL_LAW_ALIASES, KIND_ALIASES
 
 
 class ReferenceParser:
     _NUMBER = r"\d{1,3}(?:\.\d{3})+|\d+"
     _KINDS = "|".join(re.escape(kind) for kind in sorted(KIND_ALIASES, key=len, reverse=True))
     _AGENCIES = "|".join(re.escape(agency) for agency in sorted(AGENCY_ALIASES, key=len, reverse=True))
-    # "lei n 8.245/91", "8245 de 1991", "res. tse 23.610/2019", "prv-cge 1/2025", "res. 23.610/2019 do tse"
+    # "lei n 8.245/91", "8245 de 1991", "res. tse 23.610/2019", "prv-cge-1/2025", "res. 23.610/2019-tse"
     _COMPACT = re.compile(
         rf"^(?:(?P<kind>{_KINDS})\b\.?"
-        rf"(?:(?:\s+(?:do|da|de)\s+|\s+|-)(?P<agency>{_AGENCIES})\b)?\s*)?"
+        rf"(?:(?:\s+(?:do|da|de)\s+|\s+|-)(?P<agency>{_AGENCIES})\b)?"
+        rf"(?:\s*|-))?"
         rf"(?:n[or]?\.?\s*)?(?P<number>{_NUMBER})"
         r"(?:\s*[/,\s-]\s*(?:de\s+)?(?:\d{1,2}[./-]\d{1,2}[./-])?(?P<year>\d{4}|\d{2}))?"
-        rf"(?:(?:\s+(?:do|da|de)\s+|\s+)(?P<agency_after>{_AGENCIES})\b)?$"
+        rf"(?:(?:\s+(?:do|da|de)\s+|\s*[-/]\s*|\s+)(?P<agency_after>{_AGENCIES})\b)?$"
     )
-    # "lei n 8.245, de 18 de outubro de 1991", "resolucao tse n 23.610, de 18 de dezembro de 2019"
+    # "lei n 8.245, de 18 de outubro de 1991", "resolucao rdc anvisa 10/2020"
     _LONG_FORM = re.compile(
         rf"^(?P<kind>{_KINDS})\b\.?"
-        rf"(?:(?:\s+(?:do|da|de)\s+|\s+|-)(?P<agency>{_AGENCIES})\b)?"
-        rf"\s+.*?(?P<number>{_NUMBER})"
+        rf"(?P<middle>(?:\s+|-).*?)"
+        rf"(?P<number>{_NUMBER})"
     )
     _LONG_FORM_YEAR = re.compile(r"\b(1[89]\d\d|20\d\d)\b")
-    _LONG_FORM_AGENCY = re.compile(rf"(?:\b(?:do|da|de)\s+|\s)(?P<agency>{_AGENCIES})\b")
+    _AGENCY_TOKEN = re.compile(rf"(?:^|[\s/-])(?P<agency>{_AGENCIES})(?=$|[\s/.-])")
+    _TRAILING_AGENCY = re.compile(rf"(?:(?:\s+(?:do|da|de)\s+|\s*[-/]\s*|\s+)(?P<agency>{_AGENCIES})\.?)$")
     _NOISE = re.compile(r"\s*\b(?:federal|ordinaria)\b")
 
     def __init__(self, current_year: int | None = None):
@@ -77,11 +79,12 @@ class ReferenceParser:
         match = self._COMPACT.match(key)
         if not match:
             return None
-        agency_key = match["agency"] or match["agency_after"] or ""
+        kind = KIND_ALIASES.get(match["kind"] or "")
+        agency_key = (match["agency"] or match["agency_after"] or "") if kind in AGENCY_KINDS else ""
         return Reference(
             number=self.normalize_number(match["number"]),
             years=self.expand_year(match["year"]) if match["year"] else (),
-            kind=KIND_ALIASES.get(match["kind"] or ""),
+            kind=kind,
             agency=AGENCY_ALIASES.get(agency_key),
         )
 
@@ -89,17 +92,19 @@ class ReferenceParser:
         match = self._LONG_FORM.match(key)
         if not match:
             return None
+        kind = KIND_ALIASES[match["kind"]]
         year = self._LONG_FORM_YEAR.search(key, match.end())
-        agency_key = match["agency"]
-        if not agency_key:
-            trailing = self._LONG_FORM_AGENCY.search(key, match.end())
-            agency_key = trailing["agency"] if trailing else ""
+        agency_key = self._long_form_agency(match["middle"], key[match.end() :]) if kind in AGENCY_KINDS else ""
         return Reference(
             number=self.normalize_number(match["number"]),
             years=(int(year.group(1)),) if year else (),
-            kind=KIND_ALIASES[match["kind"]],
+            kind=kind,
             agency=AGENCY_ALIASES.get(agency_key),
         )
+
+    def _long_form_agency(self, middle: str, tail: str) -> str:
+        found = self._AGENCY_TOKEN.search(middle) or self._TRAILING_AGENCY.search(tail)
+        return found["agency"] if found else ""
 
     @staticmethod
     def _alias_index() -> dict[str, Reference]:

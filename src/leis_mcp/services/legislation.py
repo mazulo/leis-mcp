@@ -189,7 +189,14 @@ class LegislationService:
 
     def _search_scope(self, norm: str | None, filters: NormQuery) -> tuple[list[Norm], str]:
         if norm:
-            target, _ = self._resolver.resolve(norm)
+            target, _ = self._resolver.resolve(
+                norm,
+                year=filters.years[0] if filters.years else None,
+                kind=filters.kind,
+                sphere=filters.sphere,
+                state=filters.state,
+                agency=filters.agency,
+            )
             self._store.read(target)
             return [target], messages.NORM_SCOPE.format(path=target.path)
         cached = self._index.by_blobs(self._store.cached_blobs(), filters)

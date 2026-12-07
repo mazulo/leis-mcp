@@ -99,8 +99,8 @@ class LeisServer:
         norma: Annotated[
             str,
             Field(
-                description="Norma: '8245/1991', 'Lei 8.245/91', apelido ('CDC', 'CLT', 'CF', 'ADCT') ou "
-                "caminho no repositório."
+                description="Norma: '8245/1991', 'Lei 8.245/91', 'Res. TSE 23.610/2019', 'Provimento CGE 1/2025', "
+                "apelido ('CDC', 'CLT', 'CF', 'ADCT') ou caminho no repositório."
             ),
         ],
         artigo: Annotated[str, Field(description="Artigo: '23', '9º', '4-A', '1.000'.")],
