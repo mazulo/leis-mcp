@@ -68,8 +68,8 @@ class LeisServer:
         referencia: Annotated[
             str | None,
             Field(
-                description="Referência livre: 'Lei 8.245/91', '8245/1991', '8.245', 'LC 123/2006', 'DL 5.452', "
-                "ou apelido ('CDC', 'CLT', 'código civil', 'constituição')."
+                description="Referência livre: 'Lei 8.245/91', '8245/1991', 'LC 123/2006', 'DL 5.452', "
+                "'Res. TSE 23.610/2019', 'Provimento CGE 1/2025' ou apelido ('CDC', 'CLT', 'código civil')."
             ),
         ] = None,
         numero: Annotated[str | None, Field(description="Número da norma (alternativa a `referencia`).")] = None,
@@ -78,7 +78,8 @@ class LeisServer:
             str | None,
             Field(
                 description="Tipo: 'lei', 'lei complementar', 'decreto-lei', 'decreto', 'medida provisória', "
-                "'emenda constitucional' ou nome do diretório ('leis-ordinarias')."
+                "'emenda constitucional', 'resolução', 'provimento', 'portaria' ou nome do diretório "
+                "('leis-ordinarias')."
             ),
         ] = None,
         esfera: Annotated[
@@ -86,17 +87,20 @@ class LeisServer:
             Field(description="federal, estaduais, municipais, reguladores, jurisprudencia ou tratados."),
         ] = None,
         uf: Annotated[str | None, Field(description="UF, para normas estaduais (ex.: 'SP').")] = None,
+        orgao: Annotated[
+            str | None, Field(description="Órgão regulador ou tribunal (ex.: 'anvisa', 'tse', 'stf').")
+        ] = None,
         limite: Annotated[int, Field(description=f"Máximo de resultados (1 a {LegislationService.MAX_FOUND}).")] = 10,
     ) -> dict[str, Any]:
-        return self._service.find_norms(referencia, numero, ano, tipo, esfera, uf, limite)
+        return self._service.find_norms(referencia, numero, ano, tipo, esfera, uf, orgao, limite)
 
     def read_article(
         self,
         norma: Annotated[
             str,
             Field(
-                description="Norma: '8245/1991', 'Lei 8.245/91', apelido ('CDC', 'CLT', 'CF', 'ADCT') ou "
-                "caminho no repositório."
+                description="Norma: '8245/1991', 'Lei 8.245/91', 'Res. TSE 23.610/2019', 'Provimento CGE 1/2025', "
+                "apelido ('CDC', 'CLT', 'CF', 'ADCT') ou caminho no repositório."
             ),
         ],
         artigo: Annotated[str, Field(description="Artigo: '23', '9º', '4-A', '1.000'.")],
@@ -127,11 +131,12 @@ class LeisServer:
         tipo: Annotated[str | None, Field(description="Filtro de tipo.")] = None,
         ano: Annotated[int | None, Field(description="Filtro de ano.")] = None,
         uf: Annotated[str | None, Field(description="Filtro de UF.")] = None,
+        orgao: Annotated[str | None, Field(description="Filtro de órgão regulador ou tribunal (ex.: 'tse').")] = None,
         limite: Annotated[
             int, Field(description=f"Máximo de ocorrências (1 a {LegislationService.MAX_OCCURRENCES}).")
         ] = 20,
     ) -> dict[str, Any]:
-        return self._service.search_text(consulta, norma, esfera, tipo, ano, uf, limite)
+        return self._service.search_text(consulta, norma, esfera, tipo, ano, uf, orgao, limite)
 
     def browse(
         self,

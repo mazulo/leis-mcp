@@ -23,7 +23,44 @@ KIND_ALIASES: dict[str, str] = {
     "emc": "emendas-constitucionais",
     "ec": "emendas-constitucionais",
     "resolucao": "resolucoes",
+    "res": "resolucoes",
+    "provimento": "provimentos",
+    "prv": "provimentos",
     "portaria": "portarias",
+}
+
+# Norm kinds that belong to regulators or courts; legislative kinds never carry an agency.
+AGENCY_KINDS: frozenset[str] = frozenset({"resolucoes", "provimentos", "portarias"})
+
+# Canonical agency slugs recognized in free-text references (acronyms and multi-word slugs that do not
+# collide with common Portuguese nouns). Plain-noun slugs like "cultura" or "defesa" still work via `orgao`.
+_AGENCY_SLUGS: tuple[str, ...] = (
+    "agu", "ana", "anac", "anatel", "ancine", "aneel", "anm", "anp", "ans", "antaq", "antt", "anvisa",
+    "atos-do-poder-executivo", "bcb", "bndes", "cade", "capes", "carf", "cfc", "cgu", "cne", "cnmp", "cns",
+    "coaf", "conama", "confaz", "conselhos-profissionais", "contran", "cvm", "dpu", "editais-e-avisos",
+    "entidades-de-fiscalizacao-dos-profission", "ibama", "icmbio", "igualdade-racial", "inep", "inmetro",
+    "inss", "iphan", "mapa", "mcti", "mda", "mdh", "mdic", "mds", "mec", "ministerio-da-cidadania",
+    "ministerio-da-economia", "ministerio-da-industria-comercio-exterio", "ministerio-da-infraestrutura",
+    "ministerio-da-mulher-da-familia-e-dos-di", "ministerio-da-seguranca-publica",
+    "ministerio-do-desenvolvimento-regional", "ministerio-extraordinario-da-seguranca-p", "mj", "mma", "mme",
+    "mpi", "mpu", "mre", "ms", "mte", "outros-tribunais", "pgfn", "poder-judiciario", "poder-legislativo",
+    "portos-aeroportos", "previc", "rfb", "secretaria-especial-da-cultura", "senatran", "sfb", "sprev",
+    "stf", "stj", "stm", "stn", "susep", "tcu", "tnu", "trf4", "tse", "tst",
+)  # fmt: skip
+
+# User wording for an agency or court -> directory slug in the source repository.
+AGENCY_ALIASES: dict[str, str] = {
+    **{slug: slug for slug in _AGENCY_SLUGS},
+    "cge": "tse",
+    "cge/tse": "tse",
+    "cge-tse": "tse",
+    "tse/cge": "tse",
+    "tse-cge": "tse",
+    "bacen": "bcb",
+    "banco central": "bcb",
+    "receita federal": "rfb",
+    "poder judiciario": "poder-judiciario",
+    "poder legislativo": "poder-legislativo",
 }
 
 # (path, block) -> aliases
@@ -69,5 +106,8 @@ FEDERAL_LAW_ALIASES: dict[tuple[str, str, int], tuple[str, ...]] = {
     ("leis-ordinarias", "10826", 2003): ("estatuto do desarmamento",),
     ("leis-ordinarias", "13146", 2015): ("estatuto da pessoa com deficiencia", "lbi"),
     ("leis-ordinarias", "4737", 1965): ("codigo eleitoral",),
+    ("leis-ordinarias", "9504", 1997): ("lei das eleicoes",),
+    ("leis-ordinarias", "9096", 1995): ("lei dos partidos politicos", "lei dos partidos"),
+    ("leis-complementares", "64", 1990): ("lei das inelegibilidades", "lei de inelegibilidade"),
     ("leis-ordinarias", "13869", 2019): ("lei de abuso de autoridade",),
 }

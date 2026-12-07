@@ -27,6 +27,14 @@ from leis_mcp.content import ContentStore, FrontMatterParser
             "reguladores/anac/portarias/2026/portaria-n-18.602-de-13-de-janeiro-de-2026-681177890.md",
             {"agency": "anac", "kind": "portarias", "number": "18602", "year": 2026, "date": "2026-01-13"},
         ),
+        (
+            "reguladores/tse/resolucoes/2019/resolucao-23610-2019-12-18.md",
+            {"agency": "tse", "kind": "resolucoes", "number": "23610", "year": 2019, "date": "2019-12-18"},
+        ),
+        (
+            "reguladores/tse/provimentos/2025/provimento-cge-n-1-de-10-de-marco-de-2025.md",
+            {"agency": "tse", "kind": "provimentos", "number": "1", "year": 2025, "date": "2025-03-10"},
+        ),
         ("jurisprudencia/stj/sumulas/sumula-221.md", {"agency": "stj", "kind": "sumulas", "number": "221"}),
         ("federal/decretos-nao-numerados/1997/dec-sn-1997-06-16-s3.md", {"number": None, "year": 1997}),
         ("constituicao.md", {"sphere": "federal", "kind": "constituicao", "year": 1988}),

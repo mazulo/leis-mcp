@@ -74,6 +74,7 @@ class LegislationService:
         kind: str | None = None,
         sphere: str | None = None,
         state: str | None = None,
+        agency: str | None = None,
         limit: int = 10,
     ) -> dict[str, Any]:
         norms, parsed = self._resolver.find(
@@ -83,6 +84,7 @@ class LegislationService:
             kind=kind,
             sphere=sphere,
             state=state,
+            agency=agency,
             limit=self._clamp(limit, self.MAX_FOUND),
         )
         if not norms:
@@ -121,11 +123,12 @@ class LegislationService:
         kind: str | None = None,
         year: int | None = None,
         state: str | None = None,
+        agency: str | None = None,
         limit: int = 20,
     ) -> dict[str, Any]:
         if len((query or "").strip()) < self.MIN_QUERY_LENGTH:
             raise QueryError(messages.QUERY_TOO_SHORT.format(minimum=self.MIN_QUERY_LENGTH))
-        filters = self._resolver.query_for(year=year, kind=kind, sphere=sphere, state=state)
+        filters = self._resolver.query_for(year=year, kind=kind, sphere=sphere, state=state, agency=agency)
         norms, scope = self._search_scope(norm, filters)
         by_file: dict[Path, list[Norm]] = defaultdict(list)  # identical texts share one cached blob
         for item in norms:
@@ -186,7 +189,14 @@ class LegislationService:
 
     def _search_scope(self, norm: str | None, filters: NormQuery) -> tuple[list[Norm], str]:
         if norm:
-            target, _ = self._resolver.resolve(norm)
+            target, _ = self._resolver.resolve(
+                norm,
+                year=filters.years[0] if filters.years else None,
+                kind=filters.kind,
+                sphere=filters.sphere,
+                state=filters.state,
+                agency=filters.agency,
+            )
             self._store.read(target)
             return [target], messages.NORM_SCOPE.format(path=target.path)
         cached = self._index.by_blobs(self._store.cached_blobs(), filters)

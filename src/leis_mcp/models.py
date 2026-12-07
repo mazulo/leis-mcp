@@ -79,6 +79,7 @@ class Reference:
     years: tuple[int, ...] = ()
     kind: str | None = None
     sphere: str | None = None
+    agency: str | None = None
     path: str | None = None
     block: str | None = None
     alias: str | None = None

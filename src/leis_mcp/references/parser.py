@@ -7,20 +7,31 @@ from itertools import chain, repeat
 
 from ..models import Reference
 from ..text import TextNormalizer
-from .aliases import CONSTITUTION_ALIASES, FEDERAL_LAW_ALIASES, KIND_ALIASES
+from .aliases import AGENCY_ALIASES, AGENCY_KINDS, CONSTITUTION_ALIASES, FEDERAL_LAW_ALIASES, KIND_ALIASES
 
 
 class ReferenceParser:
     _NUMBER = r"\d{1,3}(?:\.\d{3})+|\d+"
     _KINDS = "|".join(re.escape(kind) for kind in sorted(KIND_ALIASES, key=len, reverse=True))
-    # "lei n 8.245/91", "8245 de 1991", "dl 5452", "decreto 9.000, de 08/05/2017"
+    _AGENCIES = "|".join(re.escape(agency) for agency in sorted(AGENCY_ALIASES, key=len, reverse=True))
+    # "lei n 8.245/91", "8245 de 1991", "res. tse 23.610/2019", "prv-cge-1/2025", "res. 23.610/2019-tse"
     _COMPACT = re.compile(
-        rf"^(?:(?P<kind>{_KINDS})\.?\s*)?(?:n[or]?\.?\s*)?(?P<number>{_NUMBER})"
-        r"(?:\s*[/,\s-]\s*(?:de\s+)?(?:\d{1,2}[./-]\d{1,2}[./-])?(?P<year>\d{4}|\d{2}))?$"
+        rf"^(?:(?P<kind>{_KINDS})\b\.?"
+        rf"(?:(?:\s+(?:do|da|de)\s+|\s+|-)(?P<agency>{_AGENCIES})\b)?"
+        rf"(?:\s*|-))?"
+        rf"(?:n[or]?\.?\s*)?(?P<number>{_NUMBER})"
+        r"(?:\s*[/,\s-]\s*(?:de\s+)?(?:\d{1,2}[./-]\d{1,2}[./-])?(?P<year>\d{4}|\d{2}))?"
+        rf"(?:(?:\s+(?:do|da|de)\s+|\s*[-/]\s*|\s+)(?P<agency_after>{_AGENCIES})\b)?$"
     )
-    # "lei n 8.245, de 18 de outubro de 1991"
-    _LONG_FORM = re.compile(rf"^(?P<kind>{_KINDS})\b.*?(?P<number>{_NUMBER})")
+    # "lei n 8.245, de 18 de outubro de 1991", "resolucao rdc anvisa 10/2020"
+    _LONG_FORM = re.compile(
+        rf"^(?P<kind>{_KINDS})\b\.?"
+        rf"(?P<middle>(?:\s+|-).*?)"
+        rf"(?P<number>{_NUMBER})"
+    )
     _LONG_FORM_YEAR = re.compile(r"\b(1[89]\d\d|20\d\d)\b")
+    _AGENCY_TOKEN = re.compile(rf"(?:^|[\s/-])(?P<agency>{_AGENCIES})(?=$|[\s/.-])")
+    _TRAILING_AGENCY = re.compile(rf"(?:(?:\s+(?:do|da|de)\s+|\s*[-/]\s*|\s+)(?P<agency>{_AGENCIES})\.?)$")
     _NOISE = re.compile(r"\s*\b(?:federal|ordinaria)\b")
 
     def __init__(self, current_year: int | None = None):
@@ -40,6 +51,13 @@ class ReferenceParser:
             return None
         key = TextNormalizer.normalize(kind)
         return KIND_ALIASES.get(key, key.replace(" ", "-"))
+
+    def agency_slug(self, agency: str | None) -> str | None:
+        """'TSE' / 'CGE' / 'Poder Judiciário' -> repository agency directory slug."""
+        if not agency:
+            return None
+        key = TextNormalizer.normalize(agency)
+        return AGENCY_ALIASES.get(key, key.replace(" ", "-"))
 
     def expand_year(self, year: str) -> tuple[int, ...]:
         """'1991' -> (1991,); '91' -> (1991,); '25' -> (2025, 1925) while 2025 is not in the future."""
@@ -61,22 +79,32 @@ class ReferenceParser:
         match = self._COMPACT.match(key)
         if not match:
             return None
+        kind = KIND_ALIASES.get(match["kind"] or "")
+        agency_key = (match["agency"] or match["agency_after"] or "") if kind in AGENCY_KINDS else ""
         return Reference(
             number=self.normalize_number(match["number"]),
             years=self.expand_year(match["year"]) if match["year"] else (),
-            kind=KIND_ALIASES.get(match["kind"] or ""),
+            kind=kind,
+            agency=AGENCY_ALIASES.get(agency_key),
         )
 
     def _parse_long_form(self, key: str) -> Reference | None:
         match = self._LONG_FORM.match(key)
         if not match:
             return None
+        kind = KIND_ALIASES[match["kind"]]
         year = self._LONG_FORM_YEAR.search(key, match.end())
+        agency_key = self._long_form_agency(match["middle"], key[match.end() :]) if kind in AGENCY_KINDS else ""
         return Reference(
             number=self.normalize_number(match["number"]),
             years=(int(year.group(1)),) if year else (),
-            kind=KIND_ALIASES[match["kind"]],
+            kind=kind,
+            agency=AGENCY_ALIASES.get(agency_key),
         )
+
+    def _long_form_agency(self, middle: str, tail: str) -> str:
+        found = self._AGENCY_TOKEN.search(middle) or self._TRAILING_AGENCY.search(tail)
+        return found["agency"] if found else ""
 
     @staticmethod
     def _alias_index() -> dict[str, Reference]:
